@@ -1,0 +1,1018 @@
+ocio_profile_version: 2.4
+
+environment:
+  {}
+search_path: luts
+strictparsing: true
+luma: [0.2126, 0.7152, 0.0722]
+name: Replayboys Studio - OCIO 2.4
+description: |
+  Studio ACEScg workflow with native ACES 2.0 outputs. Requires OCIO 2.4.2 or newer.
+  Showgrade expects LogC3 EI800 to Rec.709 (SDR) or Rec.2100 PQ (HDR).
+
+roles:
+  aces_interchange: ACES2065-1
+  cie_xyz_d65_interchange: CIE-XYZ-D65
+  color_picking: sRGB - Texture
+  color_timing: ACEScct
+  compositing_log: ACEScct
+  data: Raw
+  default: Rec.1886 Rec.709 - Display
+  matte_paint: sRGB - Texture
+  reference: ACES2065-1
+  rendering: ACEScg
+  scene_linear: ACEScg
+  texture_paint: sRGB - Texture
+
+file_rules:
+  - !<Rule> {name: srgb_tx, colorspace: sRGB - Texture, pattern: "*srgb_tx*", extension: "*"}
+  - !<Rule> {name: srgb_texture, colorspace: sRGB - Texture, pattern: "*srgb_texture*", extension: "*"}
+  - !<Rule> {name: lin_rec709, colorspace: Linear Rec.709 (sRGB), pattern: "*lin_rec709*", extension: "*"}
+  - !<Rule> {name: lin_srgb, colorspace: Linear Rec.709 (sRGB), pattern: "*lin_srgb*", extension: "*"}
+  - !<Rule> {name: __usdz_jpg, colorspace: sRGB - Texture, regex: ".*[uU][sS][dD][zZ]\\[.*[jJ][pP][gG]\\]"}
+  - !<Rule> {name: __usdz_jpeg, colorspace: sRGB - Texture, regex: ".*[uU][sS][dD][zZ]\\[.*[jJ][pP][eE][gG]\\]"}
+  - !<Rule> {name: __usdz_tga, colorspace: sRGB - Texture, regex: ".*[uU][sS][dD][zZ]\\[.*[tT][gG][aA]\\]"}
+  - !<Rule> {name: __usdz_png, colorspace: sRGB - Texture, regex: ".*[uU][sS][dD][zZ]\\[.*[pP][nN][gG]\\]"}
+  - !<Rule> {name: __usdz_tif, colorspace: sRGB - Texture, regex: ".*[uU][sS][dD][zZ]\\[.*[tT][iI][fF]\\]"}
+  - !<Rule> {name: __usdz_tiff, colorspace: sRGB - Texture, regex: ".*[uU][sS][dD][zZ]\\[.*[tT][iI][fF][fF]\\]"}
+  - !<Rule> {name: __usdz_exr, colorspace: Linear Rec.709 (sRGB), regex: ".*[uU][sS][dD][zZ]\\[.*[eE][xX][rR]\\]"}
+  - !<Rule> {name: jpg, colorspace: sRGB - Texture, pattern: "*", extension: jpg}
+  - !<Rule> {name: jpeg, colorspace: sRGB - Texture, pattern: "*", extension: jpeg}
+  - !<Rule> {name: tga, colorspace: sRGB - Texture, pattern: "*", extension: tga}
+  - !<Rule> {name: png, colorspace: sRGB - Texture, pattern: "*", extension: png}
+  - !<Rule> {name: tif, colorspace: sRGB - Texture, pattern: "*", extension: tif}
+  - !<Rule> {name: tiff, colorspace: sRGB - Texture, pattern: "*", extension: tiff}
+  - !<Rule> {name: ACEScg, colorspace: ACEScg, pattern: "*[aA][cC][eE][sS][cC][gG]*", extension: "*"}
+  - !<Rule> {name: OpenEXR, colorspace: ACEScg, pattern: "*", extension: "[eE][xX][rR]"}
+  - !<Rule> {name: Default, colorspace: default}
+
+viewing_rules:
+  - !<Rule> {name: Any Log, encodings: log}
+  - !<Rule> {name: Any Scene-linear, encodings: scene-linear}
+  - !<Rule> {name: Any Scene-linear or Log, encodings: [log, scene-linear]}
+  # The two scene-referred look outputs must bypass inverse LUT processing.
+  - !<Rule> {name: Any Video, colorspaces: [sRGB - Display, Rec.1886 Rec.709 - Display, Rec.2100-PQ - Display, ST2084-P3-D65 - Display, P3-D65 - Display, Display P3 - Display, Gamma 1.8 Rec.709 - Texture, Gamma 2.2 AP1 - Texture, Gamma 2.2 Rec.709 - Texture, Gamma 2.4 Rec.709 - Texture, sRGB Encoded AP1 - Texture, sRGB - Texture, sRGB, Camera Rec.709]}
+  - !<Rule> {name: Any Data, encodings: data}
+
+shared_views:
+  - !<View> {name: ACES 2.0 SDR, view_transform: ACES 2.0 SDR, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: Video (colorimetric), view_transform: Video (colorimetric), display_colorspace: <USE_DISPLAY_NAME>, rule: Any Video}
+  - !<View> {name: ACES 2.0 Filmic, view_transform: ACES 2.0 Filmic, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ACES 1.0 SDR, view_transform: ACES 1.0 SDR, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: Un-tone-mapped, view_transform: Un-tone-mapped, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: Showgrade, view_transform: Showgrade, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: Replayboys Filmic, view_transform: Replayboys Filmic, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ARRI ALF2, view_transform: ARRI ALF2, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ARRI Reveal, view_transform: ARRI Reveal, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: Khronos Neutral, view_transform: Khronos Neutral, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ACES 2.0 HDR 1000nit, view_transform: ACES 2.0 HDR 1000nit, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ACES 2.0 HDR P3Limited 1000nit, view_transform: ACES 2.0 HDR P3Limited 1000nit, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ACES 2.0 Filmic HDR 1000nit, view_transform: ACES 2.0 Filmic HDR 1000nit, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ACES 1.0 HDR 1000nit, view_transform: ACES 1.0 HDR 1000nit, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ACES 1.0 HDR P3Limited 1000nit, view_transform: ACES 1.0 HDR P3Limited 1000nit, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ARRI ALF2 HDR 1000nit, view_transform: ARRI ALF2 HDR 1000nit, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ARRI Reveal HDR 1000nit, view_transform: ARRI Reveal HDR 1000nit, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: ARRI Reveal HDR P3Limited 1000nit, view_transform: ARRI Reveal HDR P3Limited 1000nit, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: Showgrade HDR 1000nit, view_transform: Showgrade HDR 1000nit, display_colorspace: <USE_DISPLAY_NAME>, rule: Any Scene-linear or Log}
+  - !<View> {name: Raw, colorspace: Raw}
+
+displays:
+  Rec.1886 Rec.709 - Display:
+    - !<Views> [ACES 2.0 SDR, Video (colorimetric), Raw, ACES 2.0 Filmic, ACES 1.0 SDR, Un-tone-mapped, Showgrade, Replayboys Filmic, ARRI ALF2, ARRI Reveal, Khronos Neutral]
+  Display P3 - Display:
+    - !<Views> [ACES 2.0 SDR, Video (colorimetric), Raw, ACES 2.0 Filmic, ACES 1.0 SDR, Un-tone-mapped, Showgrade, Replayboys Filmic, ARRI ALF2, ARRI Reveal, Khronos Neutral]
+  Rec.2100-PQ - Display:
+    - !<Views> [ACES 2.0 SDR, Video (colorimetric), Raw, ACES 2.0 Filmic, ACES 1.0 SDR, Un-tone-mapped, Showgrade, Replayboys Filmic, ARRI ALF2, ARRI Reveal, Khronos Neutral, ACES 2.0 HDR 1000nit, ACES 2.0 HDR P3Limited 1000nit, ACES 2.0 Filmic HDR 1000nit, ACES 1.0 HDR 1000nit, ACES 1.0 HDR P3Limited 1000nit, ARRI ALF2 HDR 1000nit, ARRI Reveal HDR 1000nit, ARRI Reveal HDR P3Limited 1000nit, Showgrade HDR 1000nit]
+  ST2084-P3-D65 - Display:
+    - !<Views> [ACES 2.0 SDR, Video (colorimetric), Raw, ACES 2.0 Filmic, ACES 1.0 SDR, Un-tone-mapped, Showgrade, Replayboys Filmic, ARRI ALF2, ARRI Reveal, Khronos Neutral, ACES 2.0 HDR 1000nit, ACES 2.0 HDR P3Limited 1000nit, ACES 2.0 Filmic HDR 1000nit, ACES 1.0 HDR 1000nit, ACES 1.0 HDR P3Limited 1000nit, ARRI ALF2 HDR 1000nit, ARRI Reveal HDR 1000nit, ARRI Reveal HDR P3Limited 1000nit, Showgrade HDR 1000nit]
+
+virtual_display:
+  - !<Views> [ACES 2.0 SDR, Video (colorimetric), Raw, ACES 2.0 Filmic, ACES 1.0 SDR, Un-tone-mapped, Showgrade, Replayboys Filmic, ARRI ALF2, ARRI Reveal, Khronos Neutral]
+
+active_displays: []
+active_views: [Showgrade, Replayboys Filmic, ACES 2.0 SDR, ACES 2.0 Filmic, ACES 1.0 SDR, Video (colorimetric), Un-tone-mapped, Raw, ARRI ALF2, ARRI Reveal, Khronos Neutral, ACES 2.0 HDR 1000nit, ACES 2.0 HDR P3Limited 1000nit, ACES 2.0 Filmic HDR 1000nit, ACES 1.0 HDR 1000nit, ACES 1.0 HDR P3Limited 1000nit, ARRI ALF2 HDR 1000nit, ARRI Reveal HDR 1000nit, ARRI Reveal HDR P3Limited 1000nit, Showgrade HDR 1000nit]
+inactive_colorspaces: [CIE-XYZ-D65, sRGB - Display]
+
+looks:
+  - !<Look>
+    name: ACES 1.3 Reference Gamut Compression
+    process_space: ACES2065-1
+    description: |
+      LMT (applied in ACES2065-1) to compress scene-referred values from common cameras into the AP1 gamut
+
+      ACEStransformID: urn:ampas:aces:transformId:v1.5:LMT.Academy.GamutCompress.a1.3.0
+    transform: !<BuiltinTransform> {style: ACES-LMT - ACES 1.3 Reference Gamut Compression}
+
+  - !<Look>
+    name: Replayboys Filmic LMT
+    process_space: ACEScc
+    description: Replayboys Filmic LUT applied in ACEScc space
+    transform: !<GroupTransform>
+      children:
+        - !<FileTransform> {src: replayboys/fj_AcesCC_2_AcesCC_LMT_filmic.cube, interpolation: tetrahedral}
+
+
+default_view_transform: Un-tone-mapped
+
+view_transforms:
+  - !<ViewTransform>
+    name: ACES 2.0 SDR
+    description: ACES 2.0 SDR-100nit-REC709.
+    categories: [sdr-view]
+    from_scene_reference: !<BuiltinTransform> {style: ACES-OUTPUT - ACES2065-1_to_CIE-XYZ-D65 - SDR-100nit-REC709_2.0}
+
+  - !<ViewTransform>
+    name: ACES 1.0 SDR
+    description: |
+      Component of ACES Output Transforms for SDR D65 video
+
+      ACEStransformID: urn:ampas:aces:transformId:v1.5:ODT.Academy.RGBmonitor_100nits_dim.a1.0.3
+      ACEStransformID: urn:ampas:aces:transformId:v1.5:ODT.Academy.Rec709_100nits_dim.a1.0.3
+      ACEStransformID: urn:ampas:aces:transformId:v1.5:ODT.Academy.Rec2020_100nits_dim.a1.0.3
+    categories: [sdr-view]
+    from_scene_reference: !<BuiltinTransform> {style: ACES-OUTPUT - ACES2065-1_to_CIE-XYZ-D65 - SDR-VIDEO_1.0}
+
+  - !<ViewTransform>
+    name: Un-tone-mapped
+    categories: [sdr-view]
+    from_scene_reference: !<BuiltinTransform> {style: UTILITY - ACES-AP0_to_CIE-XYZ-D65_BFD}
+
+  - !<ViewTransform>
+    name: Showgrade
+    description: Apply showgrade and decode its SDR output to the display reference.
+    categories: [sdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: showgrade}
+        - !<ColorSpaceTransform> {src: Rec.1886 Rec.709 - Display, dst: CIE-XYZ-D65}
+
+  - !<ViewTransform>
+    name: Replayboys Filmic
+    description: Apply ReplayboysFilmicBase and decode its SDR output to the display reference.
+    categories: [sdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ReplayboysFilmicBase}
+        - !<ColorSpaceTransform> {src: Rec.1886 Rec.709 - Display, dst: CIE-XYZ-D65}
+
+  - !<ViewTransform>
+    name: Video (colorimetric)
+    description: colorimetric_view
+    categories: [nt-view]
+    from_display_reference: !<GroupTransform>
+      name: Colorimetric View
+      children:
+        - !<MatrixTransform> {}
+
+  - !<ViewTransform>
+    name: ARRI ALF2
+    categories: [sdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC3 (EI800)}
+        - !<FileTransform> {src: ARRI/alf2/ARRI_LogC2Video_709_33.cube, interpolation: tetrahedral}
+        - !<ColorSpaceTransform> {src: Rec.1886 Rec.709 - Display, dst: CIE-XYZ-D65}
+
+  - !<ViewTransform>
+    name: ARRI Reveal
+    categories: [sdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC4}
+        - !<FileTransform> {src: ARRI/reveal/ARRI_LogC4-to-Gamma24_Rec709-D65_v1-65.cube, interpolation: tetrahedral}
+        - !<ColorSpaceTransform> {src: Rec.1886 Rec.709 - Display, dst: CIE-XYZ-D65}
+
+  - !<ViewTransform>
+    name: Khronos Neutral
+    categories: [sdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: Linear Rec.709 (sRGB)}
+        - !<AllocationTransform> {allocation: lg2, vars: [-9, 10]}
+        - !<FileTransform> {src: khronos/pbrNeutral.cube, interpolation: tetrahedral}
+        - !<ExponentTransform> {value: 2.2, direction: inverse}
+        - !<ColorSpaceTransform> {src: Rec.1886 Rec.709 - Display, dst: CIE-XYZ-D65}
+
+  - !<ViewTransform>
+    name: ACES 1.0 HDR 1000nit
+    description: ACES 1.1 HDR 1000 nits, REC2020 limiting gamut. The view retains its original menu name.
+    categories: [hdr-view]
+    from_scene_reference: !<BuiltinTransform> {style: ACES-OUTPUT - ACES2065-1_to_CIE-XYZ-D65 - HDR-VIDEO-1000nit-15nit-REC2020lim_1.1}
+
+  - !<ViewTransform>
+    name: ACES 2.0 HDR 1000nit
+    description: ACES 2.0 HDR-1000nit-REC2020.
+    categories: [hdr-view]
+    from_scene_reference: !<BuiltinTransform> {style: ACES-OUTPUT - ACES2065-1_to_CIE-XYZ-D65 - HDR-1000nit-REC2020_2.0}
+
+  - !<ViewTransform>
+    name: ARRI ALF2 HDR 1000nit
+    categories: [hdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC3 (EI800)}
+        - !<FileTransform> {src: ARRI/alf2/ARRI_LogC2Video_2100PQ-PW-1k-DW100_davinci3d_33.cube, interpolation: tetrahedral}
+        - !<ColorSpaceTransform> {src: Rec.2100-PQ - Display, dst: CIE-XYZ-D65}
+
+  - !<ViewTransform>
+    name: ARRI Reveal HDR 1000nit
+    categories: [hdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC4}
+        - !<FileTransform> {src: ARRI/reveal/ARRI_LogC4-to-St2084_1K_Rec2100-D65_DW100_v1_65.cube, interpolation: tetrahedral}
+        - !<ColorSpaceTransform> {src: Rec.2100-PQ - Display, dst: CIE-XYZ-D65}
+
+  - !<ViewTransform>
+    name: ARRI Reveal HDR P3Limited 1000nit
+    categories: [hdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC4}
+        - !<FileTransform> {src: ARRI/reveal/ARRI_LogC4-to-St2084_1K_Rec2100-P3lim-D65_DW100_v1_65.cube, interpolation: tetrahedral}
+        - !<ColorSpaceTransform> {src: Rec.2100-PQ - Display, dst: CIE-XYZ-D65}
+
+  - !<ViewTransform>
+    name: ACES 2.0 HDR P3Limited 1000nit
+    description: ACES 2.0 HDR-1000nit-P3-D65.
+    categories: [hdr-view]
+    from_scene_reference: !<BuiltinTransform> {style: ACES-OUTPUT - ACES2065-1_to_CIE-XYZ-D65 - HDR-1000nit-P3-D65_2.0}
+
+  - !<ViewTransform>
+    name: ACES 1.0 HDR P3Limited 1000nit
+    description: ACES 1.1 HDR 1000 nits, P3 limiting gamut. The view retains its original menu name.
+    categories: [hdr-view]
+    from_scene_reference: !<BuiltinTransform> {style: ACES-OUTPUT - ACES2065-1_to_CIE-XYZ-D65 - HDR-VIDEO-1000nit-15nit-P3lim_1.1}
+
+  - !<ViewTransform>
+    name: ACES 2.0 Filmic
+    description: ACES 2.0 SDR-100nit-REC709 with the Replayboys Filmic LMT.
+    categories: [sdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<LookTransform> {src: ACES2065-1, dst: ACES2065-1, looks: Replayboys Filmic LMT}
+        - !<BuiltinTransform> {style: ACES-OUTPUT - ACES2065-1_to_CIE-XYZ-D65 - SDR-100nit-REC709_2.0}
+
+  - !<ViewTransform>
+    name: ACES 2.0 Filmic HDR 1000nit
+    description: ACES 2.0 HDR-1000nit-P3-D65 with the Replayboys Filmic LMT.
+    categories: [hdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<LookTransform> {src: ACES2065-1, dst: ACES2065-1, looks: Replayboys Filmic LMT}
+        - !<BuiltinTransform> {style: ACES-OUTPUT - ACES2065-1_to_CIE-XYZ-D65 - HDR-1000nit-P3-D65_2.0}
+
+  - !<ViewTransform>
+    name: Showgrade HDR 1000nit
+    categories: [hdr-view]
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC3 (EI800)}
+        - !<FileTransform> {src: showgrade/showgrade_hdr.cube, interpolation: tetrahedral}
+        - !<ColorSpaceTransform> {src: Rec.2100-PQ - Display, dst: CIE-XYZ-D65}
+
+display_colorspaces:
+  - !<ColorSpace>
+    name: CIE-XYZ-D65
+    aliases: [cie_xyz_d65]
+    bitdepth: 32f
+    description: The "CIE XYZ (D65)" display connection colorspace.
+    isdata: false
+    categories: [reference]
+    encoding: display-linear
+
+  - !<ColorSpace>
+    name: sRGB - Display
+    aliases: [srgb_display]
+    family: Display
+    bitdepth: 32f
+    description: Convert CIE XYZ (D65 white) to sRGB (piecewise EOTF)
+    isdata: false
+    categories: [file-io]
+    encoding: sdr-video
+    from_display_reference: !<BuiltinTransform> {style: DISPLAY - CIE-XYZ-D65_to_sRGB}
+
+  - !<ColorSpace>
+    name: Rec.1886 Rec.709 - Display
+    aliases: [rec1886_rec709_display]
+    family: Display
+    bitdepth: 32f
+    description: Convert CIE XYZ (D65 white) to Rec.1886/Rec.709 (HD video)
+    isdata: false
+    categories: [file-io]
+    encoding: sdr-video
+    from_display_reference: !<BuiltinTransform> {style: DISPLAY - CIE-XYZ-D65_to_REC.1886-REC.709}
+
+  - !<ColorSpace>
+    name: Rec.2100-PQ - Display
+    aliases: [rec2100_pq_display]
+    family: Display
+    bitdepth: 32f
+    description: Convert CIE XYZ (D65 white) to Rec.2100-PQ
+    isdata: false
+    categories: [file-io]
+    encoding: hdr-video
+    from_display_reference: !<BuiltinTransform> {style: DISPLAY - CIE-XYZ-D65_to_REC.2100-PQ}
+
+  - !<ColorSpace>
+    name: ST2084-P3-D65 - Display
+    aliases: [st2084_p3d65_display]
+    family: Display
+    bitdepth: 32f
+    description: Convert CIE XYZ (D65 white) to ST-2084 (PQ), P3-D65 primaries
+    isdata: false
+    categories: [file-io]
+    encoding: hdr-video
+    from_display_reference: !<BuiltinTransform> {style: DISPLAY - CIE-XYZ-D65_to_ST2084-P3-D65}
+
+  - !<ColorSpace>
+    name: P3-D65 - Display
+    aliases: [p3d65_display]
+    family: Display
+    bitdepth: 32f
+    description: Convert CIE XYZ (D65 white) to Gamma 2.6, P3-D65
+    isdata: false
+    categories: [file-io]
+    encoding: sdr-video
+    from_display_reference: !<BuiltinTransform> {style: DISPLAY - CIE-XYZ-D65_to_G2.6-P3-D65}
+
+  - !<ColorSpace>
+    name: Display P3 - Display
+    family: Display
+    bitdepth: 32f
+    description: P3-D65 primaries with the piecewise sRGB transfer curve.
+    isdata: false
+    categories: [file-io]
+    encoding: sdr-video
+    from_display_reference: !<BuiltinTransform> {style: DISPLAY - CIE-XYZ-D65_to_DisplayP3}
+
+colorspaces:
+  - !<ColorSpace>
+    name: ACES2065-1
+    aliases: [aces2065_1, ACES - ACES2065-1, lin_ap0, aces, lin_ap0_scene]
+    family: ACES
+    bitdepth: 32f
+    description: The "Academy Color Encoding System" reference colorspace.
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+
+  - !<ColorSpace>
+    name: showgrade
+    family: Output/ARRI
+    bitdepth: 32f
+    description: Studio SDR Showgrade output encoded for Rec.1886 Rec.709.
+    isdata: false
+    categories: [file-io]
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC3 (EI800)}
+        - !<FileTransform> {src: showgrade/showgrade_sdr.cube, interpolation: tetrahedral}
+
+  - !<ColorSpace>
+    name: ReplayboysFilmicBase
+    family: Output/REPLAYBOYS
+    bitdepth: 32f
+    description: Studio SDR film emulation encoded for Rec.1886 Rec.709.
+    isdata: false
+    categories: [file-io]
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ACEScc}
+        - !<FileTransform> {src: replayboys/fj_AcesCC_2_rec709_filmic.cube, interpolation: tetrahedral}
+
+  - !<ColorSpace>
+    name: ACEScc
+    aliases: [ACES - ACEScc, acescc_ap1]
+    family: ACES
+    bitdepth: 32f
+    description: |
+      Convert ACEScc to ACES2065-1
+
+      ACEStransformID: urn:ampas:aces:transformId:v1.5:ACEScsc.Academy.ACEScc_to_ACES.a1.0.3
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: ACEScc_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: ACEScct
+    aliases: [ACES - ACEScct, acescct_ap1]
+    family: ACES
+    bitdepth: 32f
+    description: |
+      Convert ACEScct to ACES2065-1
+
+      ACEStransformID: urn:ampas:aces:transformId:v1.5:ACEScsc.Academy.ACEScct_to_ACES.a1.0.3
+    isdata: false
+    categories: [file-io, working-space]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: ACEScct_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: ACEScg
+    aliases: [ACES - ACEScg, lin_ap1, lin_ap1_scene]
+    family: ACES
+    bitdepth: 32f
+    description: |
+      Convert ACEScg to ACES2065-1
+
+      ACEStransformID: urn:ampas:aces:transformId:v1.5:ACEScsc.Academy.ACEScg_to_ACES.a1.0.3
+    isdata: false
+    categories: [file-io, working-space]
+    encoding: scene-linear
+    to_scene_reference: !<BuiltinTransform> {style: ACEScg_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Linear P3-D65
+    aliases: [lin_p3d65, Utility - Linear - P3-D65, lin_displayp3, lin_p3d65_scene, Linear Display P3]
+    family: Utility
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to linear P3 primaries, D65 white point
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:OCIO:Utility:AP0_to_Linear_P3-D65:1.0
+    isdata: false
+    categories: [file-io, working-space]
+    encoding: scene-linear
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to Linear P3-D65
+      children:
+        - !<MatrixTransform> {matrix: [2.02490528596679, -0.689069761034766, -0.335835524932019, 0, -0.183597032256178, 1.28950620775902, -0.105909175502841, 0, 0.00905856112234766, -0.0592796840575522, 1.0502211229352, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Linear Rec.2020
+    aliases: [lin_rec2020, Utility - Linear - Rec.2020, scene-linear Rec 2020, lin_rec2020_scene]
+    family: Utility
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to linear Rec.2020 primaries, D65 white point
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:OCIO:Utility:AP0_to_Linear_Rec2020:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to Linear Rec.2020
+      children:
+        - !<MatrixTransform> {matrix: [1.49040952054172, -0.26617091926613, -0.224238601275593, 0, -0.0801674998722558, 1.18216712109757, -0.10199962122531, 0, 0.00322763119162216, -0.0347764757450576, 1.03154884455344, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Linear Rec.709 (sRGB)
+    aliases: [lin_rec709_srgb, Utility - Linear - Rec.709, lin_rec709, lin_srgb, Utility - Linear - sRGB, scene-linear Rec 709/sRGB, lin_rec709_scene]
+    family: Utility
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to linear Rec.709 primaries, D65 white point
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:OCIO:Utility:AP0_to_Linear_Rec709:1.0
+    isdata: false
+    categories: [file-io, working-space]
+    encoding: scene-linear
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to Linear Rec.709 (sRGB)
+      children:
+        - !<MatrixTransform> {matrix: [2.52168618674388, -1.13413098823972, -0.387555198504164, 0, -0.276479914229922, 1.37271908766826, -0.096239173438334, 0, -0.0153780649660342, -0.152975335867399, 1.16835340083343, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Gamma 1.8 Rec.709 - Texture
+    aliases: [g18_rec709_tx, Utility - Gamma 1.8 - Rec.709 - Texture, g18_rec709, Gamma1.8]
+    family: Utility
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to 1.8 gamma-corrected Rec.709 primaries, D65 white point
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:OCIO:Utility:AP0_to_Gamma1.8_Rec709-Texture:1.0
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to Gamma 1.8 Rec.709 - Texture
+      children:
+        - !<MatrixTransform> {matrix: [2.52168618674388, -1.13413098823972, -0.387555198504164, 0, -0.276479914229922, 1.37271908766826, -0.096239173438334, 0, -0.0153780649660342, -0.152975335867399, 1.16835340083343, 0, 0, 0, 0, 1]}
+        - !<ExponentTransform> {value: 1.8, style: pass_thru, direction: inverse}
+
+  - !<ColorSpace>
+    name: Gamma 2.2 AP1 - Texture
+    aliases: [g22_ap1_tx, g22_ap1]
+    family: Utility
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to 2.2 gamma-corrected AP1 primaries, D60 white point
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:OCIO:Utility:AP0_to_Gamma2.2_AP1-Texture:1.0
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to Gamma 2.2 AP1 - Texture
+      children:
+        - !<MatrixTransform> {matrix: [1.45143931614567, -0.23651074689374, -0.214928569251925, 0, -0.0765537733960206, 1.17622969983357, -0.0996759264375522, 0, 0.00831614842569772, -0.00603244979102102, 0.997716301365323, 0, 0, 0, 0, 1]}
+        - !<ExponentTransform> {value: 2.2, style: pass_thru, direction: inverse}
+
+  - !<ColorSpace>
+    name: Gamma 2.2 Rec.709 - Texture
+    aliases: [g22_rec709_tx, Utility - Gamma 2.2 - Rec.709 - Texture, g22_rec709, Gamma2.2]
+    family: Utility
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to 2.2 gamma-corrected Rec.709 primaries, D65 white point
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:OCIO:Utility:AP0_to_Gamma2.2_Rec709-Texture:1.0
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to Gamma 2.2 Rec.709 - Texture
+      children:
+        - !<MatrixTransform> {matrix: [2.52168618674388, -1.13413098823972, -0.387555198504164, 0, -0.276479914229922, 1.37271908766826, -0.096239173438334, 0, -0.0153780649660342, -0.152975335867399, 1.16835340083343, 0, 0, 0, 0, 1]}
+        - !<ExponentTransform> {value: 2.2, style: pass_thru, direction: inverse}
+
+  - !<ColorSpace>
+    name: Gamma 2.4 Rec.709 - Texture
+    aliases: [g24_rec709_tx, g24_rec709, rec709_display, Utility - Rec.709 - Display, Gamma2.4]
+    family: Utility
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to 2.4 gamma-corrected Rec.709 primaries, D65 white point
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:OCIO:Utility:AP0_to_Gamma2.4_Rec709-Texture:1.0
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to Gamma 2.4 Rec.709 - Texture
+      children:
+        - !<MatrixTransform> {matrix: [2.52168618674388, -1.13413098823972, -0.387555198504164, 0, -0.276479914229922, 1.37271908766826, -0.096239173438334, 0, -0.0153780649660342, -0.152975335867399, 1.16835340083343, 0, 0, 0, 0, 1]}
+        - !<ExponentTransform> {value: 2.4, style: pass_thru, direction: inverse}
+
+  - !<ColorSpace>
+    name: sRGB Encoded AP1 - Texture
+    aliases: [srgb_encoded_ap1_tx, srgb_ap1]
+    family: Utility
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to sRGB Encoded AP1 primaries, D60 white point
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:OCIO:Utility:AP0_to_sRGB_Encoded_AP1-Texture:1.0
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to sRGB Encoded AP1 - Texture
+      children:
+        - !<MatrixTransform> {matrix: [1.45143931614567, -0.23651074689374, -0.214928569251925, 0, -0.0765537733960206, 1.17622969983357, -0.0996759264375522, 0, 0.00831614842569772, -0.00603244979102102, 0.997716301365323, 0, 0, 0, 0, 1]}
+        - !<ExponentWithLinearTransform> {gamma: 2.4, offset: 0.055, direction: inverse}
+
+  - !<ColorSpace>
+    name: sRGB - Texture
+    aliases: [srgb_tx, Utility - sRGB - Texture, srgb_texture, Input - Generic - sRGB - Texture]
+    family: Utility
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to sRGB
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:OCIO:Utility:AP0_to_sRGB-Texture:1.0
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to sRGB Rec.709
+      children:
+        - !<MatrixTransform> {matrix: [2.52168618674388, -1.13413098823972, -0.387555198504164, 0, -0.276479914229922, 1.37271908766826, -0.096239173438334, 0, -0.0153780649660342, -0.152975335867399, 1.16835340083343, 0, 0, 0, 0, 1]}
+        - !<ExponentWithLinearTransform> {gamma: 2.4, offset: 0.055, direction: inverse}
+
+  - !<ColorSpace>
+    name: sRGB
+    family: Utility
+    bitdepth: 32f
+    description: Blender sRGB texture input. Uses the same transform as sRGB - Texture.
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    from_scene_reference: !<ColorSpaceTransform> {src: ACES2065-1, dst: sRGB - Texture}
+
+  - !<ColorSpace>
+    name: ARRI LogC4
+    aliases: [arri_logc4, ARRILogC4]
+    family: Input/ARRI
+    bitdepth: 32f
+    description: Convert ARRI LogC4 to ACES2065-1.
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: ARRI_LOGC4_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: ARRI LogC3 (EI800)
+    aliases: [arri_logc3_ei800, Input - ARRI - V3 LogC (EI800) - Wide Gamut, logc3ei800_alexawide, AlexaV3LogC, LogC (v3-EI800), AlexaWideGamut, ARRI LogC]
+    family: Input/ARRI
+    bitdepth: 32f
+    description: Convert ARRI LogC3 (EI800) to ACES2065-1.
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: ARRI_ALEXA-LOGC-EI800-AWG_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Raw
+    aliases: [Utility - Raw]
+    family: Utility
+    bitdepth: 32f
+    description: The utility "Raw" colorspace.
+    isdata: true
+    categories: [file-io, texture]
+    encoding: data
+
+  - !<ColorSpace>
+    name: Non-Color
+    family: Utility
+    bitdepth: 32f
+    description: The utility "Raw" colorspace.
+    isdata: true
+    categories: [file-io, texture]
+    encoding: data
+
+  - !<ColorSpace>
+    name: ADX10
+    aliases: [Input - ADX - ADX10]
+    family: ACES
+    bitdepth: 32f
+    description: |
+      Convert ADX10 to ACES2065-1
+
+      ACEStransformID: urn:ampas:aces:transformId:v1.5:ACEScsc.Academy.ADX10_to_ACES.a1.0.3
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: ADX10_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: ADX16
+    aliases: [Input - ADX - ADX16]
+    family: ACES
+    bitdepth: 32f
+    description: |
+      Convert ADX16 to ACES2065-1
+
+      ACEStransformID: urn:ampas:aces:transformId:v1.5:ACEScsc.Academy.ADX16_to_ACES.a1.0.3
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: ADX16_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Blackmagic Film Gen5
+    aliases: [bmdfilm_gen5]
+    family: Input/BlackmagicDesign
+    bitdepth: 32f
+    description: |
+      Convert Blackmagic Film (Gen 5) to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:BlackmagicDesign:Input:BMDFilm_Gen5_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<GroupTransform>
+      name: Blackmagic Film Wide Gamut (Gen 5) to ACES2065-1
+      children:
+        - !<LogCameraTransform> {base: 2.71828182845905, log_side_slope: 0.0869287606549122, log_side_offset: 0.530013339229194, lin_side_offset: 0.00549407243225781, lin_side_break: 0.005, direction: inverse}
+        - !<MatrixTransform> {matrix: [0.647091325580708, 0.242595385134207, 0.110313289285085, 0, 0.0651915997328519, 1.02504756760476, -0.0902391673376125, 0, -0.0275570729194699, -0.0805887097177784, 1.10814578263725, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: DaVinci Intermediate WideGamut
+    aliases: [davinci_intermediate_widegamut]
+    family: Input/BlackmagicDesign
+    bitdepth: 32f
+    description: |
+      Convert DaVinci Intermediate Wide Gamut to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:BlackmagicDesign:Input:DaVinci_Intermediate_WideGamut_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<GroupTransform>
+      name: DaVinci Intermediate Wide Gamut to ACES2065-1
+      children:
+        - !<LogCameraTransform> {log_side_slope: 0.07329248, log_side_offset: 0.51304736, lin_side_offset: 0.0075, lin_side_break: 0.00262409, linear_slope: 10.44426855, direction: inverse}
+        - !<MatrixTransform> {matrix: [0.748270290272981, 0.167694659554328, 0.0840350501726906, 0, 0.0208421234689102, 1.11190474268894, -0.132746866157851, 0, -0.0915122574225729, -0.127746712807307, 1.21925897022988, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: CanonLog3 CinemaGamut D55
+    aliases: [canonlog3_cinemagamut_d55, Input - Canon - Canon-Log3 - Cinema Gamut Daylight, canonlog3_cgamutday]
+    family: Input/Canon
+    bitdepth: 32f
+    description: Convert Canon Log 3 Cinema Gamut to ACES2065-1
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: CANON_CLOG3-CGAMUT_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Linear CinemaGamut D55
+    aliases: [lin_cinemagamut_d55, Input - Canon - Linear - Canon Cinema Gamut Daylight, lin_canoncgamutday]
+    family: Input/Canon
+    bitdepth: 32f
+    description: |
+      Convert Linear Canon Cinema Gamut (Daylight) to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:Canon:Input:Linear-CinemaGamut-D55_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear Canon Cinema Gamut (Daylight) to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.763064454775734, 0.14902116113706, 0.0879143840872056, 0, 0.00365745670512393, 1.10696038037622, -0.110617837081339, 0, -0.0094077940457189, -0.218383304989987, 1.22779109903571, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Linear V-Gamut
+    aliases: [lin_vgamut, Input - Panasonic - Linear - V-Gamut, scene-linear VGamut]
+    family: Input/Panasonic
+    bitdepth: 32f
+    description: |
+      Convert Linear Panasonic V-Gamut to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:Panasonic:Input:Linear_VGamut_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear Panasonic V-Gamut to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.72461670413153, 0.166915288193706, 0.108468007674764, 0, 0.021390245413146, 0.984908155703054, -0.00629840111620089, 0, -0.00923556287076561, -0.00105690563900513, 1.01029246850977, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: V-Log V-Gamut
+    aliases: [vlog_vgamut, Input - Panasonic - V-Log - V-Gamut, Panasonic V-Log / V-Gamut, Panasonic V-Log/V-Gamut]
+    family: Input/Panasonic
+    bitdepth: 32f
+    description: Convert V-Log V-Gamut to ACES2065-1.
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: PANASONIC_VLOG-VGAMUT_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Linear S-Gamut3
+    aliases: [lin_sgamut3, Input - Sony - Linear - S-Gamut3, scene-linear SGamut3]
+    family: Input/Sony
+    bitdepth: 32f
+    description: |
+      Convert Linear S-Gamut3 to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:Sony:Input:Linear_SGamut3_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear S-Gamut3 to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.75298259539984, 0.143370216235557, 0.103647188364603, 0, 0.0217076974414429, 1.01531883550528, -0.0370265329467195, 0, -0.00941605274963355, 0.00337041785882367, 1.00604563489081, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Linear S-Gamut3.Cine
+    aliases: [lin_sgamut3cine, Input - Sony - Linear - S-Gamut3.Cine]
+    family: Input/Sony
+    bitdepth: 32f
+    description: |
+      Convert Linear S-Gamut3.Cine to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:Sony:Input:Linear_SGamut3Cine_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear S-Gamut3.Cine to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.638788667185978, 0.272351433711262, 0.0888598991027595, 0, -0.00391590602528224, 1.0880732308974, -0.0841573248721177, 0, -0.0299072021239151, -0.0264325799101947, 1.05633978203411, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: S-Log3 S-Gamut3
+    aliases: [slog3_sgamut3, Input - Sony - S-Log3 - S-Gamut3, SLog3 / SGamut3]
+    family: Input/Sony
+    bitdepth: 32f
+    description: Convert S-Log3 S-Gamut3 to ACES2065-1.
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: SONY_SLOG3-SGAMUT3_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: S-Log3 S-Gamut3.Cine
+    aliases: [slog3_sgamut3cine, Input - Sony - S-Log3 - S-Gamut3.Cine, SLog3 / SGamut3.Cine]
+    family: Input/Sony
+    bitdepth: 32f
+    description: Convert S-Log3 S-Gamut3.Cine to ACES2065-1.
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: SONY_SLOG3-SGAMUT3.CINE_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Linear ARRI Wide Gamut 3
+    aliases: [lin_arriwg3, Input - ARRI - Linear - Wide Gamut 3, scene-linear Alexa WideGamut, lin_alexawide]
+    family: Input/ARRI
+    bitdepth: 32f
+    description: |
+      Convert Linear ARRI Wide Gamut 3 to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:ARRI:Input:Linear_ARRI_WideGamut3_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear ARRI Wide Gamut 3 to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.680205505106279, 0.236136601606481, 0.0836578932872399, 0, 0.0854149797421404, 1.01747087860704, -0.102885858349182, 0, 0.00205652166929683, -0.0625625003847921, 1.0605059787155, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Linear ARRI Wide Gamut 4
+    aliases: [lin_arriwg4, Input - ARRI - Linear - Wide Gamut 4]
+    family: Input/ARRI
+    bitdepth: 32f
+    description: |
+      Convert Linear ARRI Wide Gamut 4 to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:ARRI:Input:Linear_ARRI_WideGamut4_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear ARRI Wide Gamut 4 to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.750957362824734, 0.144422786709757, 0.104619850465509, 0, 0.000821837079380207, 1.007397584885, -0.00821942196438358, 0, -0.000499952143533471, -0.000854177231436971, 1.00135412937497, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Linear BMD WideGamut Gen5
+    aliases: [lin_bmdwg_gen5, Input - Blackmagic - Linear - Wide Gamut Gen5]
+    family: Input/BlackmagicDesign
+    bitdepth: 32f
+    description: |
+      Convert Linear Blackmagic Wide Gamut (Gen 5) to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:BlackmagicDesign:Input:Linear_BMD_WideGamut_Gen5_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear Blackmagic Wide Gamut (Gen 5) to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.647091325580708, 0.242595385134207, 0.110313289285085, 0, 0.0651915997328519, 1.02504756760476, -0.0902391673376125, 0, -0.0275570729194699, -0.0805887097177784, 1.10814578263725, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Linear DaVinci WideGamut
+    aliases: [lin_davinciwg, Input - Blackmagic - Linear - DaVinci Wide Gamut]
+    family: Input/BlackmagicDesign
+    bitdepth: 32f
+    description: |
+      Convert Linear DaVinci Wide Gamut to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:BlackmagicDesign:Input:Linear_DaVinci_WideGamut_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear DaVinci Wide Gamut to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.748270290272981, 0.167694659554328, 0.0840350501726906, 0, 0.0208421234689102, 1.11190474268894, -0.132746866157851, 0, -0.0915122574225729, -0.127746712807307, 1.21925897022988, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Linear REDWideGamutRGB
+    aliases: [lin_redwidegamutrgb, Input - RED - Linear - REDWideGamutRGB, lin_rwg, lin_redwg, Input - RED - Linear - Wide Gamut RGB, Scene-linear / REDWideGamutRGB]
+    family: Input/RED
+    bitdepth: 32f
+    description: |
+      Convert Linear REDWideGamutRGB to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:RED:Input:Linear_REDWideGamutRGB_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear REDWideGamutRGB to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.785058804068092, 0.0838587565440846, 0.131082439387823, 0, 0.0231738348454756, 1.08789754919233, -0.111071384037806, 0, -0.0737604353682082, -0.314590072290208, 1.38835050765842, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Log3G10 REDWideGamutRGB
+    aliases: [log3g10_redwg, Input - RED - Log3G10 - Wide Gamut RGB, Log3G10 / REDWideGamutRGB, rl3g10_rwg]
+    family: Input/RED
+    bitdepth: 32f
+    description: Convert Log3G10 REDWideGamutRGB to ACES2065-1.
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: RED_LOG3G10-RWG_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Linear Venice S-Gamut3
+    aliases: [lin_venice_sgamut3, Input - Sony - Linear - Venice S-Gamut3]
+    family: Input/Sony
+    bitdepth: 32f
+    description: |
+      Convert Linear Venice S-Gamut3 to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:Sony:Input:Linear_Venice_SGamut3_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear Venice S-Gamut3 to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.793329741146434, 0.089078625620677, 0.117591633232888, 0, 0.0155810585252582, 1.03271230692988, -0.0482933654551394, 0, -0.0188647477991488, 0.0127694120973433, 1.00609533570181, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Linear Venice S-Gamut3.Cine
+    aliases: [lin_venice_sgamut3cine, Input - Sony - Linear - Venice S-Gamut3.Cine]
+    family: Input/Sony
+    bitdepth: 32f
+    description: |
+      Convert Linear Venice S-Gamut3.Cine to ACES2065-1
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:Sony:Input:Linear_Venice_SGamut3Cine_to_ACES2065-1:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<GroupTransform>
+      name: Linear Venice S-Gamut3.Cine to ACES2065-1
+      children:
+        - !<MatrixTransform> {matrix: [0.674257092126512, 0.220571735923397, 0.10517117195009, 0, -0.00931360607857167, 1.10595886142466, -0.0966452553460855, 0, -0.0382090673002312, -0.017938376600236, 1.05614744390047, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: S-Log3 Venice S-Gamut3
+    aliases: [slog3_venice_sgamut3, Input - Sony - S-Log3 - Venice S-Gamut3]
+    family: Input/Sony
+    bitdepth: 32f
+    description: Convert S-Log3 Venice S-Gamut3 to ACES2065-1.
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: SONY_SLOG3-SGAMUT3-VENICE_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: S-Log3 Venice S-Gamut3.Cine
+    aliases: [slog3_venice_sgamut3cine, Input - Sony - S-Log3 - Venice S-Gamut3.Cine]
+    family: Input/Sony
+    bitdepth: 32f
+    description: Convert S-Log3 Venice S-Gamut3.Cine to ACES2065-1.
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: SONY_SLOG3-SGAMUT3.CINE-VENICE_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Camera Rec.709
+    aliases: [camera_rec709, Utility - Rec.709 - Camera, rec709_camera, Input - Generic - Camera Rec.709]
+    family: Input/Generic
+    bitdepth: 32f
+    description: |
+      Convert ACES2065-1 to Rec.709 camera OETF Rec.709 primaries, D65 white point
+
+      CLFtransformID: urn:aswf:ocio:transformId:1.0:ITU:Utility:AP0_to_Camera_Rec709:1.0
+    isdata: false
+    categories: [file-io]
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      name: AP0 to Camera Rec.709
+      children:
+        - !<MatrixTransform> {matrix: [2.52168618674388, -1.13413098823972, -0.387555198504164, 0, -0.276479914229922, 1.37271908766826, -0.096239173438334, 0, -0.0153780649660342, -0.152975335867399, 1.16835340083343, 0, 0, 0, 0, 1]}
+        - !<ExponentWithLinearTransform> {gamma: 2.22222222222222, offset: 0.099, direction: inverse}
+
+  - !<ColorSpace>
+    name: AppleLog
+    aliases: [Apple Log, apple_log]
+    family: Input/Apple
+    bitdepth: 32f
+    description: Convert AppleLog to ACES2065-1.
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: APPLE_LOG_to_ACES2065-1}
+
+named_transforms:
+  - !<NamedTransform>
+    name: Rec.1886 - Curve
+    aliases: [rec1886_crv, Utility - Curve - Rec.1886, crv_rec1886]
+    description: Decode Rec.1886 to linear RGB. Invert to encode.
+    family: Utility
+    categories: [file-io]
+    encoding: sdr-video
+    inverse_transform: !<GroupTransform>
+      name: Linear to Rec.1886
+      children:
+        - !<ExponentTransform> {value: 2.4, style: pass_thru, direction: inverse}
+
+  - !<NamedTransform>
+    name: sRGB - Curve
+    aliases: [srgb_crv, Utility - Curve - sRGB, crv_srgb]
+    description: Decode sRGB to linear RGB. Invert to encode.
+    family: Utility
+    categories: [file-io]
+    encoding: sdr-video
+    inverse_transform: !<GroupTransform>
+      name: Linear to sRGB
+      children:
+        - !<ExponentWithLinearTransform> {gamma: 2.4, offset: 0.055, direction: inverse}

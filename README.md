@@ -1,160 +1,101 @@
-# 🎨 Replayboys OCIO Configuration
+# Replayboys studio color configuration
 
-A streamlined and production-ready OpenColorIO configuration for modern color workflows.
+Choose one file for the whole project, including render workers. Keep the
+`luts/` directory beside the file. Both profiles use ACEScg for scene-linear
+work and start with **Rec.1886 Rec.709 - Display → Showgrade**.
 
-## 🌟 Features
+| File | Use | ACES 2.0 output |
+| --- | --- | --- |
+| [config.ocio](config.ocio) | OCIO 2.1 through 2.3, or mixed-version projects | Three 97³ LUTs sampled from OCIO 2.4.2 |
+| [config-2.4.ocio](config-2.4.ocio) | OCIO 2.4.2 or newer, including Nuke 17.1v3 | Native OCIO built-ins |
 
-- 🎥 Optimized for ARRI workflows with LogC3/LogC4 support
-- 🎬 Showgrade integration for show-specific looks
-- 🖥️ Comprehensive display transforms for SDR and HDR
-- 🎮 Blender-friendly with sRGB and Non-color spaces
-- 🎯 Simplified for real-world production use
-- 📦 Extensive camera input support (ARRI, Sony, RED, Blackmagic, Canon, Panasonic)
-- Support for ACES 2.0 (!!USING THE NOT-PERFECT LUT IMPLEMENTATION FROM PRV060!!) in OCIO 2.1 for backwards compatibility. (if anyone knows a better way LMK)
+In Nuke, open Project Settings, select OCIO and choose the custom config
+path. Set the project path to the selected file. Use the same path on other
+machines that open the script. Keep the selection local to the project until
+you compare representative frames. [Foundry lists OCIO 2.4.2 for Nuke 17.1v3](https://learn.foundry.com/nuke/17.1v3/content/resources/index.html).
+[OCIO 2.4.2 finalized the ACES 2 implementation](https://github.com/AcademySoftwareFoundation/OpenColorIO/releases/tag/v2.4.2).
 
-## 🚀 Quick Start
+## Reopening work
 
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/replayboys/rpb-ocio.git
-   ```
+Both profiles preserve the original color space names, aliases, role mappings,
+file rules, display and view names, looks, and named transforms. The same
+selection can now produce different pixels. Check the following before
+switching a project.
 
-2. Set up the OCIO environment:
-   ```bash
-   # Linux/macOS
-   export OCIO=/path/to/rpb-ocio/config.ocio
-   
-   # Windows
-   set OCIO=C:\path\to\rpb-ocio\config.ocio
-   ```
+| Selection | Change in both profiles |
+| --- | --- |
+| V-Log V-Gamut | Uses the Panasonic V-Log curve. The previous curve used RED Log3G10 coefficients. |
+| Linear REDWideGamutRGB | Uses the RED matrix that matches the Log3G10 input. |
+| Sony Venice | Uses the Venice matrices for S-Gamut3 and S-Gamut3.Cine, for linear and S-Log3 inputs. |
+| Camera Rec.709 | Applies the camera transfer curve and the correct matrix direction. |
+| AppleLog | Uses the OCIO Apple Log matrix. The 2.1 profile uses the existing sampled curve for values from 0 to 1. |
+| Display P3 - Display | Uses the piecewise sRGB curve with P3-D65 primaries. The original used gamma 2.4. |
+| ACES 1.0 HDR views | Retain their menu names and now use the ACES 1.1 1000-nit HDR transforms. The original used SDR. |
+| ACES 2.0 views | Replace the rev060 candidate transforms. The full HDR view targets Rec.2020. P3Limited and Filmic HDR target P3-D65. |
+| Video (colorimetric) | Apps that filter views by encoding now offer this view for sRGB and sRGB - Texture. The showgrade and ReplayboysFilmicBase outputs retain Raw to avoid reversing the look. |
 
-3. Replace the showgrade LUTs with your show-specific versions:
-   - Replace `luts/showgrade/showgrade_sdr.cube` for SDR
-   - Replace `luts/showgrade/showgrade_hdr.cube` for HDR
+Use **P3Limited** for a P3 HDR monitor. A full Rec.2020 signal may contain
+colors outside P3. Keep the existing Showgrade defaults for projects that
+use those LUTs. The SDR and HDR Showgrade slots expect ARRI LogC3 EI800 as
+input. Replace only the project copy of `luts/showgrade/showgrade_sdr.cube`
+or `showgrade_hdr.cube` with the appropriate Rec.709 or Rec.2100 PQ output.
 
-## 🎯 Supported Color Spaces
+For an exact historical setup, copy `config.ocio.bak` to a separate project
+folder as `config.ocio` with the matching original `luts/` tree. Use the
+original show-specific LUTs where applicable. The archive is byte-identical
+to `config.ocio` at revision `74c4ca4`. Its rev060 LUTs remain in the tree.
 
-### Input Spaces
-- ACES2065-1 (Reference)
-- ADX10 / ADX16
-- ARRI LogC3 (EI800)
-- ARRI LogC4
-- Linear ARRI Wide Gamut 3
-- Linear ARRI Wide Gamut 4
-- Blackmagic Design Film Generation 5
-- Linear BMD WideGamut Gen5
-- DaVinci Intermediate WideGamut
-- Linear DaVinci WideGamut
-- Canon Log3 CinemaGamut D55
-- Linear CinemaGamut D55
-- Panasonic V-Log V-Gamut
-- Linear V-Gamut
-- RED Log3G10 WideGamutRGB
-- Linear REDWideGamutRGB
-- Sony S-Log3/S-Gamut3
-- Sony S-Log3/S-Gamut3.Cine
-- Sony S-Log3/S-Gamut3.Cine.Venice
-- Linear S-Gamut3
-- Linear S-Gamut3.Cine
-- Linear Venice S-Gamut3
-- Linear Venice S-Gamut3.Cine
-- Camera Rec.709
-- sRGB
-- Linear Rec.709
-- AppleLog
+## Sampling limits
 
-### Working Spaces
-- ACEScg
-- ACEScc
-- ACEScct
-- Linear P3-D65
-- Linear Rec.2020
+The older profile uses ACEScct to sample the native output over the ACEScg
+range from zero to 1024 for SDR and zero to 4096 for HDR. Filmic applies the
+same ACEScc look before the output transform in both profiles. Tetrahedral
+interpolation approximates the native output. Use the native profile for
+critical color review when all applications support it. Avoid changing
+profiles midway through a sequence.
 
-### SDR Displays
-- Rec.1886 Rec.709 - Display
-- Display P3 - Display
+On OCIO 2.4.2, the maximum absolute channel difference was 0.00121 or less
+on the nine standard test colors. A separate stress test used 5,000 RGB
+triples with independently sampled channels from 2⁻⁷ to 2⁵. The table shows
+absolute differences in encoded RGB, taking the largest channel per pixel.
+The largest errors occurred near gamut boundaries. These values do not
+predict a particular shot's appearance.
 
-### HDR Displays
-- Rec.2100-PQ - Display
-- ST2084-P3-D65 - Display  
+| Output and display | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: |
+| SDR on Rec.709 | 0.000188 | 0.004348 | 0.112264 |
+| HDR Rec.2020 on Rec.2100 PQ | 0.000088 | 0.009447 | 0.248208 |
+| HDR P3Limited on Rec.2100 PQ | 0.000083 | 0.002063 | 0.025702 |
+| HDR P3Limited on ST2084 P3-D65 | 0.000115 | 0.014672 | 0.203270 |
+| HDR Rec.2020 on ST2084 P3-D65 | 0.000109 | 0.006286 | 0.595704 |
 
-## 🎨 View Transforms
+## Maintain and verify
 
-"Filmic" is a custom Film-emulation look made by Finn Jaeger
+Edit `config-2.4.ocio` as the source. Regenerate `config.ocio` and the
+three ACES 2.0 tables together in a development checkout. The build uses
+PyOpenColorIO 2.4.2. Neither profile needs Python at runtime.
 
-### SDR Views
-- Showgrade
-- Replayboys Filmic
-- ACES 2.0 SDR
-- ACES 2.0 Filmic
-- ACES 1.0 SDR
-- Un-tone-mapped
-- ARRI ALF2
-- ARRI Reveal
-- Khronos Neutral
-
-### HDR Views
-- Showgrade HDR 1000nit
-- ACES 2.0 HDR 1000nit
-- ACES 2.0 HDR P3Limited 1000nit
-- ACES 2.0 Filmic HDR 1000nit
-- ARRI ALF2 HDR 1000nit
-- ARRI Reveal HDR 1000nit
-- ARRI Reveal HDR P3Limited 1000nit
-
-## 🔧 Customization
-
-### Showgrade Integration
-1. Replace `luts/showgrade/showgrade_sdr.cube` for SDR
-2. Replace `luts/showgrade/showgrade_hdr.cube` for HDR
-3. The config will automatically use your show-specific LUTs
-
-## 🛠️ Supported Applications
-
-- Foundry Nuke
-- Blender
-- DaVinci Resolve
-- Autodesk Flame
-- SideFX Houdini
-- And any other OCIO-compatible application
-
-## 📁 Directory Structure
-
-```
-.
-├── config.ocio
-├── luts/
-│   ├── showgrade/
-│   │   ├── showgrade_sdr.cube
-│   │   └── showgrade_hdr.cube
-│   ├── ACES2/
-│   ├── ARRI/
-│   │   ├── alf2/
-│   │   └── reveal/
-│   ├── khronos/
-│   ├── replayboys/
-│   └── shotluts/
-└── README.md
+```sh
+python3 tools/build_compat.py
+python3 tools/check_compat.py
+ociocheck --iconfig config.ocio
+ociocheck --iconfig config-2.4.ocio
 ```
 
-## 📝 License
+The Python checks compare both profiles with the archive on OCIO 2.4.2
+and later. They compare corrected inputs with the OCIO Studio config and
+the ACES outputs with the built-ins. On OCIO 2.2 or 2.3 the checker tests
+the older profile only. Run the first `ociocheck` command with OCIO 2.1 to
+verify the minimum reader. These are CPU checks. They do not qualify a
+GPU viewer, a calibrated display or an artist render.
 
-This configuration is provided as-is , development only
+## License and credits
 
-## 🤝 Contributing
+The original author provides this configuration as-is for development only.
 
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 👏 Credits
-
-- Original configuration by Finn Jaeger @ Replayboys
-- Help with OCIO 2.0 by Doug Walker @ Autodesk
+- Original configuration by Finn Jaeger at Replayboys
+- OCIO 2.0 assistance from Doug Walker at Autodesk
 - ARRI transforms by ARRI
 - ACES transforms by AMPAS
 - Additional contributions by the OCIO community
-- Shebanjah Klaasen for providing the AppleLog IDT as 1D LUT and matrix
----
-
-Made with ❤️ by Replayboys // Finn Jaeger
-
-
+- Original Apple Log LUT and matrix by Shebanjah Klaasen

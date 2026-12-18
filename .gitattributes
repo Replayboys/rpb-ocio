@@ -1,0 +1,3 @@
+# Preserve the original bytes and keep generated LUT rows out of text diffs.
+config.ocio.bak binary
+luts/ACES2/*nit-*.cube binary linguist-generated=true
