@@ -1,11 +1,16 @@
 """Check both studio profiles against the archive and OCIO's reference transforms."""
 
+from array import array
+from itertools import product
 import math
 import os
 from pathlib import Path
 import random
+from tempfile import TemporaryDirectory
 
 import PyOpenColorIO as ocio
+
+from rec709 import PREFIX, direct_views, restore_shared_views, serialize
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,7 +112,8 @@ def compare(label, before, after, probes=PROBES, tol=1e-6):
 def check_spaces(old, new, studio):
     args = (ocio.SEARCH_REFERENCE_SPACE_ALL, ocio.COLORSPACE_ALL)
     names = list(old.getColorSpaceNames(*args))
-    equal("color spaces", names, list(new.getColorSpaceNames(*args)))
+    internal = [PREFIX + view for view in direct_views(new)]
+    equal("color spaces", names + internal, list(new.getColorSpaceNames(*args)))
     equal("active spaces", list(old.getColorSpaceNames()), list(new.getColorSpaceNames()))
     for name in names:
         a, b = old.getColorSpace(name), new.getColorSpace(name)
@@ -202,6 +208,96 @@ def check_displays(old, new, modern):
     return count
 
 
+# The direct view is valid only when the same LUT has no negative vertices.
+# Check the actual processor, so a custom file or a changed interpolation fails.
+TABLES = {
+    "Showgrade": ("showgrade/showgrade_sdr.cube", 33),
+    "ARRI ALF2": ("ARRI/alf2/ARRI_LogC2Video_709_33.cube", 33),
+    "ARRI Reveal": ("ARRI/reveal/ARRI_LogC4-to-Gamma24_Rec709-D65_v1-65.cube", 65),
+    "ACES 2.0 SDR": ("ACES2/SDR-100nit-Rec709.cube", 97),
+}
+
+
+def check_direct_table(reference, config, view):
+    filename, size = TABLES[view]
+    # The processor cache may share identical ARRI and Showgrade tables.
+    # Inspect the resolved path with sharing disabled so each stays independent.
+    config.setProcessorCacheFlags(ocio.PROCESSOR_CACHE_OFF)
+    try:
+        proc = config.getProcessor("ACEScg", SDR, view, FORWARD)
+        paths = list(proc.getProcessorMetadata().getFiles())
+        equal(view + " LUT", [ROOT / "luts" / filename], [Path(p).resolve() for p in paths])
+    finally:
+        config.setProcessorCacheFlags(ocio.PROCESSOR_CACHE_DEFAULT)
+    shared = reference.getProcessor("ACEScg", SDR, view, FORWARD)
+    for mode in (ocio.OPTIMIZATION_DEFAULT, ocio.OPTIMIZATION_LOSSLESS):
+        original = list(shared.getOptimizedProcessor(mode).createGroupTransform())
+        direct = list(proc.getOptimizedProcessor(mode).createGroupTransform())
+        clamp = original[-1]
+        if (not isinstance(clamp, ocio.RangeTransform) or clamp.getMinInValue() != 0
+                or clamp.getMinOutValue() != 0 or clamp.hasMaxInValue() or clamp.hasMaxOutValue()):
+            raise ValueError(f"{view} no longer ends in a lower clamp at zero")
+        equal(view + " before clamp", config.getProcessor(ocio.GroupTransform(original[:-1])).getCacheID(),
+              config.getProcessor(ocio.GroupTransform(direct)).getCacheID())
+    lut = direct[-1]
+    if not isinstance(lut, ocio.Lut3DTransform) or lut.getInterpolation() != ocio.INTERP_TETRAHEDRAL:
+        raise ValueError(f"{view} needs a tetrahedral 3D LUT")
+    equal(view + " grid size", size, lut.getGridSize())
+    for r, g, b in product(range(size), repeat=3):
+        if not all(math.isfinite(x) and x >= 0 for x in lut.getValue(r, g, b)):
+            raise ValueError(f"{view} needs the shared path for LUT vertex {(r, g, b)}")
+
+
+def check_custom_showgrade(reference):
+    # Reload exactly what the project helper writes. A negative red value
+    # distinguishes the original shared view from an unclamped direct output.
+    with TemporaryDirectory() as temp:
+        path = Path(temp) / "config.ocio"
+        path.write_text(serialize(reference), encoding="utf-8")
+        lut = path.parent / "luts" / TABLES["Showgrade"][0]
+        lut.parent.mkdir(parents=True)
+        lut.write_text("LUT_3D_SIZE 2\n" + "-0.25 0.25 0.5\n" * 8, encoding="ascii")
+        project = ocio.Config.CreateFromFile(str(path))
+        project.validate()
+        proc = project.getProcessor("ARRI LogC3 (EI800)", SDR, "Showgrade", FORWARD)
+        for mode in (ocio.OPTIMIZATION_DEFAULT, ocio.OPTIMIZATION_LOSSLESS):
+            result = proc.getOptimizedCPUProcessor(mode).applyRGBA([0.5, 0.5, 0.5, 0.75])
+            equal("custom Showgrade clamp", [0.0, 0.25, 0.5, 0.75], list(result))
+
+
+def check_direct_views(reference, config):
+    spaces = list(reference.getColorSpaceNames(ocio.SEARCH_REFERENCE_SPACE_ALL, ocio.COLORSPACE_ALL))
+    values = array("f")
+    for rgb in product((-0.125, -0.0, 0.0, 0.01059099, 0.18, 0.5, 1.0, 1.25), repeat=3):
+        values.extend((*rgb, 0.5))
+    rand = random.Random(2026)
+    for _ in range(512):
+        values.extend((rand.uniform(-0.2, 1.2), rand.uniform(-0.2, 1.2), rand.uniform(-0.2, 1.2), rand.random()))
+    highlights = array("f")
+    for rgb in product((-16, -0.001, 0, 0.18, 1, 16, 1024, 4096, 65504), repeat=3):
+        highlights.extend((*rgb, 0.25))
+
+    equal("direct views", list(direct_views(config)), list(config.getViews(ocio.VIEW_DISPLAY_DEFINED, SDR)))
+    for src in spaces:
+        equal(src + " views", list(reference.getViews(SDR, src)), list(config.getViews(SDR, src)))
+    for view in direct_views(config):
+        check_direct_table(reference, config, view)
+        for src in spaces:
+            label = f"{src} / {view}"
+            inverse = [c.getProcessor(src, SDR, view, INVERSE).getCacheID() for c in (reference, config)]
+            equal(label + " inverse", *inverse)
+            forward = [c.getProcessor(src, SDR, view, FORWARD) for c in (reference, config)]
+            samples = values + highlights if src in ("ACEScg", AP0) else values
+            for mode in (ocio.OPTIMIZATION_DEFAULT, ocio.OPTIMIZATION_LOSSLESS):
+                buffers = [samples[:], samples[:]]
+                for proc, pixels in zip(forward, buffers):
+                    equal(label + " buffer", None, proc.getOptimizedCPUProcessor(mode).applyRGBA(pixels))
+                if not all(map(math.isfinite, buffers[0])) or buffers[0].tobytes() != buffers[1].tobytes():
+                    raise ValueError(f"Nonfinite or changed RGBA for {label} at {mode}")
+                if src == "ACEScg" and buffers[1][3::4].tobytes() != samples[3::4].tobytes():
+                    raise ValueError(f"Changed alpha for {label}")
+
+
 def stress(compat, native):
     # Report the tails separately. A finite cube cannot exactly reproduce the
     # native transform near gamut boundaries. Use the same pixels on every view.
@@ -229,6 +325,8 @@ def load(name):
 def main():
     for key in ("OCIO_ACTIVE_DISPLAYS", "OCIO_ACTIVE_VIEWS", "OCIO_INACTIVE_COLORSPACES"):
         os.environ.pop(key, None)
+    if os.getenv("OCIO_OPTIMIZATION_FLAGS"):
+        raise ValueError("Unset OCIO_OPTIMIZATION_FLAGS before testing")
     old = load("config.ocio.bak")
     profiles = {1: load("config.ocio")}
     modern = tuple(map(int, ocio.GetVersion().split(".")[:3])) >= (2, 4, 2)
@@ -242,6 +340,10 @@ def main():
         check_file_rules(old, config)
         spaces = check_spaces(old, config, studio)
         views = check_displays(old, config, modern)
+        reference = load("config.ocio" if minor == 1 else "config-2.4.ocio")
+        restore_shared_views(reference)
+        check_custom_showgrade(reference)
+        check_direct_views(reference, config)
         print(f"OCIO {ocio.GetVersion()} passed profile 2.{minor}: {spaces} spaces, "
               f"{views} display/view pairs, {len(FILE_PATHS)} file paths.")
     if modern:

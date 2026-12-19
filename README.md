@@ -37,13 +37,51 @@ switching a project.
 Use **P3Limited** for a P3 HDR monitor. A full Rec.2020 signal may contain
 colors outside P3. Keep the existing Showgrade defaults for projects that
 use those LUTs. The SDR and HDR Showgrade slots expect ARRI LogC3 EI800 as
-input. Replace only the project copy of `luts/showgrade/showgrade_sdr.cube`
-or `showgrade_hdr.cube` with the appropriate Rec.709 or Rec.2100 PQ output.
+input. For custom LUTs, use the [project copy procedure](#custom-showgrade-luts).
 
 For an exact historical setup, copy `config.ocio.bak` to a separate project
 folder as `config.ocio` with the matching original `luts/` tree. Use the
 original show-specific LUTs where applicable. The archive is byte-identical
 to `config.ocio` at revision `74c4ca4`. Its rev060 LUTs remain in the tree.
+
+## Direct Rec.709 views
+
+On **Rec.1886 Rec.709 - Display**, Showgrade, ARRI ALF2 and ARRI Reveal
+send their encoded output directly to the display. The older profile also
+uses this path for ACES 2.0 SDR. Native ACES 2.0, Filmic, P3 and HDR keep
+their existing paths. The original shared views still handle other displays.
+
+The stock tables have nonnegative values. Tetrahedral interpolation on the
+existing grid preserves that lower bound. On the tested default and lossless
+CPU paths, the old round trip through XYZ left a redundant clamp at zero.
+Removing it keeps the original LUT and interpolation. The inverse retains
+the original display conversion. The extra `Direct -` spaces are internal.
+Leave `OCIO_INACTIVE_COLORSPACES` unset or include those spaces in the override.
+
+On an M2 Ultra with OCIO 2.4.2, the affected ACEScg transforms took about
+13% less CPU time than at `5e78938`. LogC3 EI800 to Showgrade took about
+22% less. These are medians of 12 warmed calls on 524,288 float RGBA pixels.
+Every timed output matched byte for byte. Timings depend on the CPU and OCIO
+version. They cover only the transform. Check GPU viewers separately.
+With optimizations disabled, the old XYZ conversion introduces rounding
+differences. Use the project copy below to retain that conversion.
+
+## Custom Showgrade LUTs
+
+**Keep the stock LUTs with the direct profiles.** A custom SDR LUT can
+return negative values. OCIO cannot automatically restore the original
+clamp when a file is replaced. Run this command with PyOpenColorIO 2.4.2
+or newer to create a new project folder outside this checkout.
+
+```sh
+python3 tools/rec709.py /path/to/project/ocio
+```
+
+The command copies both profiles and the LUTs. It restores the original
+shared views in the copies and refuses to overwrite an existing folder.
+Replace only the project copy of `luts/showgrade/showgrade_sdr.cube` or
+`showgrade_hdr.cube` with the appropriate Rec.709 or Rec.2100 PQ output.
+Use that project's config on every workstation and render worker.
 
 ## Sampling limits
 
@@ -78,9 +116,17 @@ PyOpenColorIO 2.4.2. Neither profile needs Python at runtime.
 ```sh
 python3 tools/build_compat.py
 python3 tools/check_compat.py
+python3 tools/benchmark_views.py config.ocio
+python3 tools/benchmark_views.py config-2.4.ocio
 ociocheck --iconfig config.ocio
 ociocheck --iconfig config-2.4.ocio
 ```
+
+The benchmark compares direct outputs with the shared views in memory.
+Use `--reference /path/to/previous/config.ocio` to compare against an older
+copy of the same profile. Use `--lossless` to time lossless optimization.
+The verification checks all LUT vertices, compares direct output bits in
+both CPU modes and checks the inverse processors.
 
 The Python checks compare both profiles with the archive on OCIO 2.4.2
 and later. They compare corrected inputs with the OCIO Studio config and
