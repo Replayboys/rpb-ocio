@@ -7,6 +7,8 @@ from tempfile import TemporaryDirectory
 
 import PyOpenColorIO as ocio
 
+from rec709 import LEGACY, add_direct_view, serialize
+
 
 ROOT = Path(__file__).resolve().parents[1]
 AP0 = "ACES2065-1"
@@ -102,6 +104,8 @@ def main():
     adapt_spaces(config)
     adapt_views(config)
     config.setVersion(2, 1)
+    for view in LEGACY:
+        add_direct_view(config, view)
     config.setName("Replayboys Studio - OCIO 2.1")
     config.setDescription(
         "Studio ACEScg workflow with ACES 2.0 LUTs for OCIO 2.1.\n"
@@ -113,11 +117,8 @@ def main():
         tables = folder / "luts" / "ACES2"
         tables.mkdir(parents=True)
         bake(ocio.Config.CreateFromFile(source), tables)
-        # Omit only defaults emitted by the OCIO serializer.
-        lines = (line.rstrip() for line in config.serialize().splitlines()
-                 if line.strip() not in ('equalitygroup: ""', 'allocation: uniform', 'family: ""'))
         output = folder / "config.ocio"
-        output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        output.write_text(serialize(config), encoding="utf-8")
         check = ocio.Config.CreateFromFile(str(output))
         check.addSearchPath(str(ROOT / "luts"))
         check.validate()

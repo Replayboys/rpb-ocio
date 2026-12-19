@@ -77,7 +77,11 @@ shared_views:
 
 displays:
   Rec.1886 Rec.709 - Display:
-    - !<Views> [ACES 2.0 SDR, Video (colorimetric), Raw, ACES 2.0 Filmic, ACES 1.0 SDR, Un-tone-mapped, Showgrade, Replayboys Filmic, ARRI ALF2, ARRI Reveal, Khronos Neutral]
+    - !<View> {name: Showgrade, colorspace: Direct - Showgrade, rule: Any Scene-linear or Log}
+    - !<View> {name: ARRI ALF2, colorspace: Direct - ARRI ALF2, rule: Any Scene-linear or Log}
+    - !<View> {name: ARRI Reveal, colorspace: Direct - ARRI Reveal, rule: Any Scene-linear or Log}
+    - !<View> {name: ACES 2.0 SDR, colorspace: Direct - ACES 2.0 SDR, rule: Any Scene-linear or Log}
+    - !<Views> [Video (colorimetric), Raw, ACES 2.0 Filmic, ACES 1.0 SDR, Un-tone-mapped, Replayboys Filmic, Khronos Neutral]
   Display P3 - Display:
     - !<Views> [ACES 2.0 SDR, Video (colorimetric), Raw, ACES 2.0 Filmic, ACES 1.0 SDR, Un-tone-mapped, Showgrade, Replayboys Filmic, ARRI ALF2, ARRI Reveal, Khronos Neutral]
   Rec.2100-PQ - Display:
@@ -90,7 +94,7 @@ virtual_display:
 
 active_displays: []
 active_views: [Showgrade, Replayboys Filmic, ACES 2.0 SDR, ACES 2.0 Filmic, ACES 1.0 SDR, Video (colorimetric), Un-tone-mapped, Raw, ARRI ALF2, ARRI Reveal, Khronos Neutral, ACES 2.0 HDR 1000nit, ACES 2.0 HDR P3Limited 1000nit, ACES 2.0 Filmic HDR 1000nit, ACES 1.0 HDR 1000nit, ACES 1.0 HDR P3Limited 1000nit, ARRI ALF2 HDR 1000nit, ARRI Reveal HDR 1000nit, ARRI Reveal HDR P3Limited 1000nit, Showgrade HDR 1000nit]
-inactive_colorspaces: [CIE-XYZ-D65, sRGB - Display]
+inactive_colorspaces: [CIE-XYZ-D65, sRGB - Display, Direct - Showgrade, Direct - ARRI ALF2, Direct - ARRI Reveal, Direct - ACES 2.0 SDR]
 
 looks:
   - !<Look>
@@ -1020,6 +1024,76 @@ colorspaces:
       children:
         - !<FileTransform> {src: apple/AppleLogToLin-v1.0.spi1d, interpolation: linear}
         - !<MatrixTransform> {matrix: [0.679085634706912, 0.157700914643159, 0.163213450649929, 0, 0.0460020030800594, 0.859054673002908, 0.0949433239170327, 0, -0.00057394318761619, 0.0284677684080264, 0.97210617477959, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Direct - Showgrade
+    family: Output
+    bitdepth: 32f
+    isdata: false
+    encoding: sdr-video
+    to_scene_reference: !<GroupTransform>
+      direction: inverse
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: showgrade}
+        - !<ColorSpaceTransform> {src: Rec.1886 Rec.709 - Display, dst: CIE-XYZ-D65}
+        - !<ColorSpaceTransform> {src: CIE-XYZ-D65, dst: Rec.1886 Rec.709 - Display}
+    from_scene_reference: !<ColorSpaceTransform> {src: ACES2065-1, dst: showgrade}
+
+  - !<ColorSpace>
+    name: Direct - ARRI ALF2
+    family: Output
+    bitdepth: 32f
+    isdata: false
+    encoding: sdr-video
+    to_scene_reference: !<GroupTransform>
+      direction: inverse
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC3 (EI800)}
+        - !<FileTransform> {src: ARRI/alf2/ARRI_LogC2Video_709_33.cube, interpolation: tetrahedral}
+        - !<ColorSpaceTransform> {src: Rec.1886 Rec.709 - Display, dst: CIE-XYZ-D65}
+        - !<ColorSpaceTransform> {src: CIE-XYZ-D65, dst: Rec.1886 Rec.709 - Display}
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC3 (EI800)}
+        - !<FileTransform> {src: ARRI/alf2/ARRI_LogC2Video_709_33.cube, interpolation: tetrahedral}
+
+  - !<ColorSpace>
+    name: Direct - ARRI Reveal
+    family: Output
+    bitdepth: 32f
+    isdata: false
+    encoding: sdr-video
+    to_scene_reference: !<GroupTransform>
+      direction: inverse
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC4}
+        - !<FileTransform> {src: ARRI/reveal/ARRI_LogC4-to-Gamma24_Rec709-D65_v1-65.cube, interpolation: tetrahedral}
+        - !<ColorSpaceTransform> {src: Rec.1886 Rec.709 - Display, dst: CIE-XYZ-D65}
+        - !<ColorSpaceTransform> {src: CIE-XYZ-D65, dst: Rec.1886 Rec.709 - Display}
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ARRI LogC4}
+        - !<FileTransform> {src: ARRI/reveal/ARRI_LogC4-to-Gamma24_Rec709-D65_v1-65.cube, interpolation: tetrahedral}
+
+  - !<ColorSpace>
+    name: Direct - ACES 2.0 SDR
+    family: Output
+    bitdepth: 32f
+    isdata: false
+    encoding: sdr-video
+    to_scene_reference: !<GroupTransform>
+      direction: inverse
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ACEScct}
+        - !<RangeTransform> {min_in_value: 0.0729055341958355, max_in_value: 1.12557077625571, min_out_value: 0, max_out_value: 1}
+        - !<FileTransform> {src: ACES2/SDR-100nit-Rec709.cube, interpolation: tetrahedral}
+        - !<ColorSpaceTransform> {src: Rec.1886 Rec.709 - Display, dst: CIE-XYZ-D65}
+        - !<ColorSpaceTransform> {src: CIE-XYZ-D65, dst: Rec.1886 Rec.709 - Display}
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<ColorSpaceTransform> {src: ACES2065-1, dst: ACEScct}
+        - !<RangeTransform> {min_in_value: 0.0729055341958355, max_in_value: 1.12557077625571, min_out_value: 0, max_out_value: 1}
+        - !<FileTransform> {src: ACES2/SDR-100nit-Rec709.cube, interpolation: tetrahedral}
 
 named_transforms:
   - !<NamedTransform>
